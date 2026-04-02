@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>访问策略设置 - 优化版</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+        body { background-color: #f5f7fa; color: #333; }
+        
+        /* 顶部导航 */
+        .header { background: #409eff; color: white; padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .header-right { display: flex; align-items: center; gap: 20px; }
+        
+        /* 侧边栏 */
+        .sidebar { position: fixed; left: 0; top: 50px; bottom: 0; width: 200px; background: white; border-right: 1px solid #e6e6e6; padding-top: 20px; }
+        .sidebar-item { padding: 12px 20px; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+        .sidebar-item.active { background: #ecf5ff; color: #409eff; border-right: 3px solid #409eff; }
+        
+        /* 主内容区 */
+        .main { margin-left: 200px; padding: 20px; }
+        
+        /* 提示条（可关闭） */
+        .notice { background: #fdf6ec; border: 1px solid #faecd8; color: #e6a23c; padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .notice-close { cursor: pointer; font-size: 18px; }
+        
+        /* 操作栏 */
+        .toolbar { background: white; padding: 16px; border-radius: 4px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+        .toolbar-left { display: flex; gap: 12px; align-items: center; }
+        .btn { padding: 8px 16px; border-radius: 4px; cursor: pointer; border: none; font-size: 14px; }
+        .btn-primary { background: #409eff; color: white; }
+        .btn-default { background: white; border: 1px solid #dcdfe6; color: #606266; }
+        
+        /* 搜索筛选区 */
+        .search-box { display: flex; gap: 12px; align-items: center; }
+        .search-input { padding: 8px 12px; border: 1px solid #dcdfe6; border-radius: 4px; width: 300px; }
+        
+        /* 筛选标签 */
+        .filter-tabs { display: flex; gap: 8px; margin-top: 16px; padding: 0 16px; }
+        .filter-tab { padding: 6px 16px; border-radius: 4px; cursor: pointer; background: white; border: 1px solid #e6e6e6; }
+        .filter-tab.active { background: #409eff; color: white; border-color: #409eff; }
+        .filter-count { margin-left: 4px; opacity: 0.8; }
+        
+        /* 表格 */
+        .table-container { background: white; border-radius: 4px; overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid #ebeef5; }
+        th { background: #fafafa; font-weight: 500; color: #909399; }
+        
+        /* 状态色条 */
+        .status-bar { display: inline-block; width: 4px; height: 16px; border-radius: 2px; margin-right: 8px; vertical-align: middle; }
+        .status-bar.active { background: #67c23a; }
+        .status-bar.inactive { background: #909399; }
+        
+        /* 策略类型标签 */
+        .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; margin-right: 8px; }
+        .tag-special { background: #fdf6ec; color: #e6a23c; border: 1px solid #faecd8; }
+        .tag-white { background: #ecf5ff; color: #409eff; border: 1px solid #b3d8ff; }
+        .tag-black { background: #fef0f0; color: #f56c6c; border: 1px solid #fbc4c4; }
+        
+        /* URL缩略 */
+        .url-text { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+        .url-text:hover { color: #409eff; }
+        
+        /* 开关按钮 */
+        .switch { position: relative; display: inline-block; width: 40px; height: 20px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 20px; }
+        .slider:before { position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: #67c23a; }
+        input:checked + .slider:before { transform: translateX(20px); }
+        
+        /* 下拉菜单 */
+        .dropdown { position: relative; display: inline-block; }
+        .dropdown-btn { background: none; border: none; color: #409eff; cursor: pointer; font-size: 14px; }
+        .dropdown-content { display: none; position: absolute; right: 0; background-color: white; min-width: 120px; box-shadow: 0 2px 12px 0 rgba(0,0,0,0.1); z-index: 1; border-radius: 4px; }
+        .dropdown-content a { color: #606266; padding: 10px 16px; text-decoration: none; display: block; font-size: 14px; }
+        .dropdown-content a:hover { background-color: #f5f7fa; color: #409eff; }
+        .dropdown:hover .dropdown-content { display: block; }
+        
+        /* 分页 */
+        .pagination { padding: 16px; text-align: right; color: #909399; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <div class="header">
+        <div class="header-left">
+            <span>尾号1234的公司23</span>
+            <span style="background: white; color: #333; padding: 2px 8px; border-radius: 4px; font-size: 12px;">DEV</span>
+        </div>
+        <div class="header-right">
+            <span>即将到期 0</span>
+            <span>待办 7</span>
+            <span>余额 9901.00</span>
+        </div>
+    </div>
+
+    <!-- 侧边栏 -->
+    <div class="sidebar">
+        <div class="sidebar-item">首页</div>
+        <div class="sidebar-item">账号</div>
+        <div class="sidebar-item">设备</div>
+        <div class="sidebar-item">云号</div>
+        <div class="sidebar-item">管理</div>
+        <div class="sidebar-item active">安全</div>
+        <div class="sidebar-item">发现</div>
+    </div>
+
+    <!-- 主内容区 -->
+    <div class="main">
+        <!-- 左侧菜单 -->
+        <div style="display: flex; gap: 20px;">
+            <div style="width: 180px; background: white; border-radius: 4px; padding: 12px 0;">
+                <div style="padding: 10px 20px; color: #909399; font-size: 14px;">安全监管</div>
+                <div style="padding: 10px 20px; color: #909399; font-size: 14px;">安全拦截</div>
+                <div style="padding: 10px 20px; background: #ecf5ff; color: #409eff; border-left: 3px solid #409eff;">访问策略设置</div>
+                <div style="padding: 10px 20px; color: #333;">访问拦截日志</div>
+                <div style="padding: 10px 20px; color: #333;">成员访问审批</div>
+                <div style="padding: 10px 20px; color: #333;">网页资源管理</div>
+                <div style="padding: 10px 20px; color: #333;">屏幕水印设置</div>
+            </div>
+
+            <div style="flex: 1;">
+                <!-- 可关闭的提示条 -->
+                <div class="notice" id="notice">
+                    <span>⚠️ [Android]客户端v1.8.0.26及以上版本已支持网页、元素、操作行为拦截；成员用旧版客户端访问账号环境时，仅支持网页拦截并记录。</span>
+                    <span class="notice-close" onclick="document.getElementById('notice').style.display='none'">×</span>
+                </div>
+
+                <!-- 操作栏 -->
+                <div class="toolbar">
+                    <div class="toolbar-left">
+                        <button class="btn btn-primary">+ 新增策略</button>
+                        <button class="btn btn-default">📢 模板推荐</button>
+                    </div>
+                    <div class="search-box">
+                        <input type="text" class="search-input" placeholder="搜索访问策略名称/描述">
+                        <button class="btn btn-default">🔍 搜索</button>
+                        <button class="btn btn-default">📥 筛选</button>
+                    </div>
+                </div>
+
+                <!-- 筛选标签（独立成行，带计数） -->
+                <div class="filter-tabs">
+                    <div class="filter-tab active">全部 <span class="filter-count">(14)</span></div>
+                    <div class="filter-tab">白名单 <span class="filter-count">(0)</span></div>
+                    <div class="filter-tab">黑名单 <span class="filter-count">(4)</span></div>
+                    <div class="filter-tab">访问特例 <span class="filter-count">(9)</span></div>
+                    <div style="margin-left: auto; color: #909399; font-size: 14px; display: flex; align-items: center;">
+                        访问策略优先级：<span style="color: #e6a23c; margin: 0 4px;">访问特例</span> > <span style="color: #409eff; margin: 0 4px;">白名单</span> > <span style="color: #f56c6c; margin: 0 4px;">黑名单</span>
+                    </div>
+                </div>
+
+                <!-- 表格 -->
+                <div class="table-container" style="margin-top: 16px;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th width="40"><input type="checkbox"></th>
+                                <th>策略信息</th>
+                                <th>类型</th>
+                                <th>生效范围</th>
+                                <th>最近命中</th>
+                                <th>状态</th>
+                                <th width="100">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td>
+                                    <div style="font-weight: 500;">百度首页访问</div>
+                                    <div class="url-text" title="https://www.baidu.com/">https://www.baidu.com/...</div>
+                                </td>
+                                <td><span class="tag tag-white">白名单</span></td>
+                                <td>指定成员：1人 / 账号：3个</td>
+                                <td style="color: #909399;">2分钟前</td>
+                                <td>
+                                    <span class="status-bar active"></span>
+                                    <label class="switch">
+                                        <input type="checkbox" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </td>
+                                <td>
+                                    <div class="dropdown">
+                                        <button class="dropdown-btn">操作 ▼</button>
+                                        <div class="dropdown-content">
+                                            <a href="#">编辑</a>
+                                            <a href="#">禁用</a>
+                                            <a href="#" style="color: #f56c6c;">删除</a>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td>
+                                    <div style="font-weight: 500;">lkn预置网页测试</div>
+                                    <div class="url-text" title="针对【lkn预置网页测试】页面的特殊访问规则">针对【lkn预置网页测试】页面...</div>
+                                </td>
+                                <td><span class="tag tag-special">访问特例</span></td>
+                                <td>指定成员：1人</td>
+                                <td style="color: #909399;">15分钟前</td>
+                                <td>
+                                    <span class="status-bar active"></span>
+                                    <label class="switch">
+                                        <input type="checkbox" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </td>
+                                <td>
+                                    <div class="dropdown">
+                                        <button class="dropdown-btn">操作 ▼</button>
+                                        <div class="dropdown-content">
+                                            <a href="#">编辑</a>
+                                            <a href="#">禁用</a>
+                                            <a href="#" style="color: #f56c6c;">删除</a>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td>
+                                    <div style="font-weight: 500;">恶意网站拦截</div>
+                                    <div class="url-text" title="针对已知恶意网站的访问禁止">针对已知恶意网站的访问禁止...</div>
+                                </td>
+                                <td><span class="tag tag-black">黑名单</span></td>
+                                <td>全体成员</td>
+                                <td style="color: #909399;">1小时前</td>
+                                <td>
+                                    <span class="status-bar active"></span>
+                                    <label class="switch">
+                                        <input type="checkbox" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </td>
+                                <td>
+                                    <div class="dropdown">
+                                        <button class="dropdown-btn">操作 ▼</button>
+                                        <div class="dropdown-content">
+                                            <a href="#">编辑</a>
+                                            <a href="#">禁用</a>
+                                            <a href="#" style="color: #f56c6c;">删除</a>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td>
+                                    <div style="font-weight: 500;">内部系统访问</div>
+                                    <div class="url-text" title="https://internal.company.com/">https://internal.company.com/...</div>
+                                </td>
+                                <td><span class="tag tag-special">访问特例</span></td>
+                                <td>指定部门：研发部</td>
+                                <td style="color: #909399;">昨天</td>
+                                <td>
+                                    <span class="status-bar inactive"></span>
+                                    <label class="switch">
+                                        <input type="checkbox">
+                                        <span class="slider"></span>
+                                    </label>
+                                </td>
+                                <td>
+                                    <div class="dropdown">
+                                        <button class="dropdown-btn">操作 ▼</button>
+                                        <div class="dropdown-content">
+                                            <a href="#">编辑</a>
+                                            <a href="#">启用</a>
+                                            <a href="#" style="color: #f56c6c;">删除</a>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="pagination">
+                        共14条记录 &nbsp;&nbsp;
+                        <span style="color: #409eff; cursor: pointer;">&lt;</span>
+                        <span style="background: #409eff; color: white; padding: 2px 8px; border-radius: 4px; margin: 0 4px;">1</span>
+                        <span style="cursor: pointer;">&gt;</span>
+                        &nbsp;&nbsp;
+                        <select style="border: 1px solid #dcdfe6; padding: 4px; border-radius: 4px;">
+                            <option>20条/页</option>
+                            <option>50条/页</option>
+                            <option>100条/页</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

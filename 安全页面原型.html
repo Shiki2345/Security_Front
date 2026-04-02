@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>访问策略设置</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+                body {
+            padding: 24px;
+            background-color: #ffffff;
+            color: #333333;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .page-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+        .priority-tip {
+            background-color: #f5f5f5;
+            padding: 8px 12px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            color: #666666;
+        }
+        /* 搜索和筛选行容器 */
+        .search-filter-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .search-area {
+            display: flex;
+            align-items: center;
+        }
+        .search-input {
+            padding: 6px 12px;
+            border: 1px solid #cccccc;
+            border-radius: 4px 0 0 4px;
+            width: 260px;
+            outline: none;
+            font-size: 14px;
+            height: 32px;
+        }
+        /* 搜索按钮样式 - 放大镜 */
+        .search-btn {
+            padding: 0 12px;
+            border: 1px solid #cccccc;
+            border-left: none;
+            border-radius: 0 4px 4px 0;
+            background-color: #ffffff;
+            cursor: pointer;
+            font-size: 16px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s;
+        }
+        .search-btn:hover {
+            background-color: #f5f5f5;
+        }
+        /* 筛选按钮样式 */
+        .filter-action-btn {
+            margin-left: 8px;
+            padding: 0 12px;
+            border: 1px solid #cccccc;
+            border-radius: 4px;
+            background-color: #ffffff;
+            cursor: pointer;
+            font-size: 14px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            transition: background-color 0.2s;
+        }
+        .filter-action-btn:hover {
+            background-color: #f5f5f5;
+        }
+        .filter-icon {
+            font-size: 14px;
+        }
+        .btn {
+            padding: 6px 16px;
+            border: 1px solid #cccccc;
+            border-radius: 4px;
+            background-color: #ffffff;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.2s;
+        }
+        .btn:hover {
+            background-color: #f5f5f5;
+        }
+        .filter-area {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .filter-btn.active {
+            background-color: #e5e5e5;
+            border-color: #999999;
+        }
+        /* 新增策略按钮样式 */
+        .add-btn {
+            background-color: #9933cc;
+            color: #ffffff;
+            border: 1px solid #9933cc;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+        .add-btn:hover {
+            background-color: #802bb1;
+            border-color: #802bb1;
+        }
+        .policy-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 24px;
+            font-size: 14px;
+            table-layout: fixed; /* 固定列宽，防止内容撑宽 */
+        }
+        .policy-table th, .policy-table td {
+            padding: 12px 16px;
+            text-align: left;
+            border: 1px solid #e5e5e5;
+            vertical-align: middle;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .policy-table th {
+            background-color: #f5f5f5;
+            font-weight: 600;
+            color: #666;
+        }
+        .policy-table tr:hover {
+            background-color: #fafafa;
+        }
+        /* 列内容居中样式 */
+        .center-col {
+            text-align: center !important;
+            vertical-align: middle;
+        }
+        /* 复选框样式 */
+        .policy-table input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        /* 策略信息列样式 */
+        .policy-info-cell {
+            white-space: normal;
+        }
+        .policy-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .policy-desc {
+            font-size: 14px;
+            color: #666;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        /* 类型标签样式 */
+        .tag {
+            border-radius: 4px;
+            padding: 3px 8px;
+            font-size: 12px;
+            display: inline-block;
+            white-space: nowrap;
+        }
+        .tag-white {
+            background-color: #e8f3ff;
+            color: #1677ff;
+            border: 1px solid #b8d8ff;
+        }
+        .tag-special {
+            background-color: #fff7e6;
+            color: #ff7d00;
+            border: 1px solid #ffd599;
+        }
+        .tag-black {
+            background-color: #fff2f0;
+            color: #f5222d;
+            border: 1px solid #ffb3a7;
+        }
+        /* 滑动开关样式 */
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 80px;
+            height: 26px;
+            flex-shrink: 0;
+        }
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .3s;
+            border-radius: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 0 8px;
+            color: #fff;
+            font-size: 12px;
+        }
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+            z-index: 1;
+        }
+        input:checked + .toggle-slider {
+            background-color: #9933cc;
+            justify-content: flex-end;
+        }
+        input:checked + .toggle-slider:after {
+            content: "已启用";
+        }
+        .toggle-slider:after {
+            content: "已禁用";
+        }
+        input:checked + .toggle-slider:before {
+            transform: translateX(54px);
+        }
+        /* 操作列布局优化 */
+        .operate-group {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            width: 100%;
+            flex-wrap: wrap;
+        }
+        .operate-btn {
+            cursor: pointer;
+            text-decoration: none;
+            line-height: 24px;
+            flex-shrink: 0;
+            font-size: 14px;
+        }
+        .operate-btn:hover {
+            text-decoration: underline;
+        }
+        /* 操作按钮颜色规范 */
+        .edit-btn, .detail-btn {
+            color: #0066cc;
+        }
+        .delete-btn {
+            color: #cc0000;
+        }
+        /* 分页居中样式 */
+        .pagination {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            justify-content: center;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+                .page-info {
+            color: #666666;
+        }
+        /* 批量操作区域样式 */
+        .batch-operation {
+            display: none;
+            margin-bottom: 16px;
+            padding: 12px;
+            background-color: #f0f7ff;
+            border: 1px solid #b8d8ff;
+            border-radius: 4px;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .batch-operation.show {
+            display: flex;
+        }
+        .batch-enable-btn {
+            background-color: #52c41a;
+            color: #ffffff;
+            border: 1px solid #52c41a;
+        }
+        .batch-enable-btn:hover {
+            background-color: #389e0d;
+            border-color: #389e0d;
+        }
+        .batch-disable-btn {
+            background-color: #faad14;
+            color: #ffffff;
+            border: 1px solid #faad14;
+        }
+        .batch-disable-btn:hover {
+            background-color: #d48806;
+            border-color: #d48806;
+        }
+        .batch-delete-btn {
+            background-color: #ff4d4f;
+            color: #ffffff;
+            border: 1px solid #ff4d4f;
+        }
+        .batch-delete-btn:hover {
+            background-color: #cf1322;
+            border-color: #cf1322;
+        }
+        .selected-count {
+            color: #1890ff;
+            font-weight: 500;
+            margin-left: auto;
+        }
+        /* 响应式设计 */
+        @media screen and (max-width: 1200px) {
+            .policy-table {
+                font-size: 13px;
+            }
+            .policy-table th, .policy-table td {
+                padding: 10px 12px;
+            }
+        }
+        @media screen and (max-width: 1024px) {
+            .search-filter-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .search-area {
+                width: 100%;
+            }
+            .search-input {
+                flex: 1;
+            }
+            .filter-area {
+                width: 100%;
+            }
+        }
+        @media screen and (max-width: 768px) {
+            body {
+                padding: 12px;
+            }
+            .page-title {
+                font-size: 18px;
+            }
+            .policy-table {
+                font-size: 12px;
+            }
+            .policy-table th, .policy-table td {
+                padding: 8px 10px;
+            }
+            .toggle-switch {
+                width: 70px;
+                height: 24px;
+            }
+            .toggle-slider:before {
+                height: 18px;
+                width: 18px;
+            }
+            input:checked + .toggle-slider:before {
+                transform: translateX(46px);
+            }
+        }
+        /* 暗黑模式支持 */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background-color: #1a1a1a;
+                color: #e0e0e0;
+            }
+            .page-title {
+                color: #ffffff;
+            }
+            .priority-tip {
+                background-color: #2a2a2a;
+                color: #b0b0b0;
+            }
+            .search-input, .btn {
+                background-color: #2a2a2a;
+                color: #e0e0e0;
+                border-color: #444444;
+            }
+            .search-btn:hover, .filter-action-btn:hover, .btn:hover {
+                background-color: #333333;
+            }
+            .policy-table th {
+                background-color: #2a2a2a;
+                color: #b0b0b0;
+            }
+            .policy-table td {
+                border-color: #333333;
+            }
+            .policy-table tr:hover {
+                background-color: #252525;
+            }
+            .policy-name {
+                color: #e0e0e0;
+            }
+            .policy-desc {
+                color: #b0b0b0;
+            }
+            .batch-operation {
+                background-color: #1e2a3a;
+                border-color: #2a4a6a;
+            }
+        }
+        /* 操作按钮hover优化 */
+        .edit-btn:hover {
+            color: #0052cc;
+        }
+        .delete-btn:hover {
+            color: #a30000;
+        }
+        .detail-btn:hover {
+            color: #0052cc;
+        }
+    </style>
+</head>
+<body>
+    <h1 class="page-title">访问策略设置</h1>
+    <div class="priority-tip">策略优先级：访问特例>白名单>黑名单</div>
+    
+    <!-- 搜索和筛选同一行容器 -->
+    <div class="search-filter-row">
+        <div class="filter-area">
+            <button class="btn filter-btn active">全部</button>
+            <button class="btn filter-btn">白名单</button>
+            <button class="btn filter-btn">黑名单</button>
+            <button class="btn filter-btn">访问特例</button>
+        </div>
+        <div class="search-area">
+            <input type="text" class="search-input" placeholder="请输入策略名称搜索">
+            <button class="search-btn">🔍</button>
+            <button class="filter-action-btn">
+                <span class="filter-icon">🕳️</span>
+                <span>筛选</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 批量操作区域 -->
+    <div class="batch-operation" id="batchOperation">
+        <button class="btn batch-enable-btn" id="batchEnableBtn">批量启用</button>
+        <button class="btn batch-disable-btn" id="batchDisableBtn">批量禁用</button>
+        <button class="btn batch-delete-btn" id="batchDeleteBtn">批量删除</button>
+        <span class="selected-count" id="selectedCount">已选择0项</span>
+    </div>
+
+    <button class="btn add-btn" id="addPolicyBtn">+ 新增策略</button>
+
+    <table class="policy-table">
+        <thead>
+            <tr>
+                <th width="40"><input type="checkbox" id="checkboxAll" aria-label="全选" title="全选所有策略"></th>
+                <th width="50">序号</th>
+                <th width="300">策略信息</th>
+                <th width="100" class="center-col">类型</th>
+                <th width="180">生效账号</th>
+                <th width="100" class="center-col">生效成员</th>
+                <th width="100" class="center-col">状态</th>
+                <th width="220" class="center-col">操作</th>
+            </tr>
+        </thead>
+                <tbody>
+            <tr data-policy-id="1" data-policy-name="百度首页访问">
+                <td><input type="checkbox" class="checkbox-item" aria-label="选择该策略" title="选择该策略"></td>
+                <td>1</td>
+                <td class="policy-info-cell">
+                    <div class="policy-name">百度首页访问</div>
+                    <div class="policy-desc">https://www.baidu.com/...</div>
+                </td>
+                <td class="center-col"><span class="tag tag-white">白名单</span></td>
+                <td>指定账号: walmart_Front</td>
+                <td class="center-col">全员</td>
+                <td class="center-col">
+                    <label class="toggle-switch">
+                        <input type="checkbox" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </td>
+                <td class="center-col">
+                                        <div class="operate-group">
+                        <span class="operate-btn edit-btn" role="button" tabindex="0">编辑</span>
+                        <span class="operate-btn detail-btn" role="button" tabindex="0">详细信息</span>
+                        <span class="operate-btn delete-btn" role="button" tabindex="0">删除</span>
+                    </div>
+                                </td>
+            </tr>
+            <tr data-policy-id="2" data-policy-name="lkn预置网页测试">
+                <td><input type="checkbox" class="checkbox-item" aria-label="选择该策略" title="选择该策略"></td>
+                <td>2</td>
+                <td class="policy-info-cell">
+                    <div class="policy-name">lkn预置网页测试</div>
+                    <div class="policy-desc">针对【lkn预置网页测试】...</div>
+                </td>
+                <td class="center-col"><span class="tag tag-special">访问特例</span></td>
+                <td>指定账号: walmart_Front</td>
+                <td class="center-col">测试组</td>
+                <td class="center-col">
+                    <label class="toggle-switch">
+                        <input type="checkbox" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </td>
+                <td class="center-col">
+                                        <div class="operate-group">
+                        <span class="operate-btn edit-btn" role="button" tabindex="0">编辑</span>
+                        <span class="operate-btn detail-btn" role="button" tabindex="0">详细信息</span>
+                        <span class="operate-btn delete-btn" role="button" tabindex="0">删除</span>
+                    </div>
+                                </td>
+            </tr>
+            <tr data-policy-id="3" data-policy-name="恶意网站拦截">
+                <td><input type="checkbox" class="checkbox-item" aria-label="选择该策略" title="选择该策略"></td>
+                <td>3</td>
+                <td class="policy-info-cell">
+                    <div class="policy-name">恶意网站拦截</div>
+                    <div class="policy-desc">针对已知恶意网站的访问...</div>
+                </td>
+                <td class="center-col"><span class="tag tag-black">黑名单</span></td>
+                <td>指定账号: Amazon_America</td>
+                <td class="center-col">全员</td>
+                <td class="center-col">
+                    <label class="toggle-switch">
+                        <input type="checkbox">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </td>
+                <td class="center-col">
+                                        <div class="operate-group">
+                        <span class="operate-btn edit-btn" role="button" tabindex="0">编辑</span>
+                        <span class="operate-btn detail-btn" role="button" tabindex="0">详细信息</span>
+                        <span class="operate-btn delete-btn" role="button" tabindex="0">删除</span>
+                    </div>
+                                </td>
+            </tr>
+            <tr data-policy-id="4" data-policy-name="内部系统访问">
+                <td><input type="checkbox" class="checkbox-item" aria-label="选择该策略" title="选择该策略"></td>
+                <td>4</td>
+                <td class="policy-info-cell">
+                    <div class="policy-name">内部系统访问</div>
+                    <div class="policy-desc">https://internal.company.c...</div>
+                </td>
+                <td class="center-col"><span class="tag tag-special">访问特例</span></td>
+                <td>指定账号: Amazon_America</td>
+                <td class="center-col">管理员</td>
+                <td class="center-col">
+                    <label class="toggle-switch">
+                        <input type="checkbox" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </td>
+                <td class="center-col">
+                                        <div class="operate-group">
+                        <span class="operate-btn edit-btn" role="button" tabindex="0">编辑</span>
+                        <span class="operate-btn detail-btn" role="button" tabindex="0">详细信息</span>
+                        <span class="operate-btn delete-btn" role="button" tabindex="0">删除</span>
+                    </div>
+                                </td>
+            </tr>
+            <tr data-policy-id="5" data-policy-name="高管访问特例">
+                <td><input type="checkbox" class="checkbox-item" aria-label="选择该策略" title="选择该策略"></td>
+                <td>5</td>
+                <td class="policy-info-cell">
+                    <div class="policy-name">高管访问特例</div>
+                    <div class="policy-desc">高管专属无限制访问权限</div>
+                </td>
+                <td class="center-col"><span class="tag tag-special">访问特例</span></td>
+                <td>指定账号: Amazon_America</td>
+                <td class="center-col">高管</td>
+                <td class="center-col">
+                    <label class="toggle-switch">
+                        <input type="checkbox" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </td>
+                <td class="center-col">
+                                        <div class="operate-group">
+                        <span class="operate-btn edit-btn" role="button" tabindex="0">编辑</span>
+                        <span class="operate-btn detail-btn" role="button" tabindex="0">详细信息</span>
+                        <span class="operate-btn delete-btn" role="button" tabindex="0">删除</span>
+                    </div>
+                                </td>
+            </tr>
+            <tr data-policy-id="6" data-policy-name="测试网页黑名单">
+                <td><input type="checkbox" class="checkbox-item" aria-label="选择该策略" title="选择该策略"></td>
+                <td>6</td>
+                <td class="policy-info-cell">
+                    <div class="policy-name">测试网页黑名单</div>
+                    <div class="policy-desc">禁止访问测试类垃圾网页</div>
+                </td>
+                <td class="center-col"><span class="tag tag-black">黑名单</span></td>
+                <td>指定账号: Amazon_America</td>
+                <td class="center-col">全员</td>
+                <td class="center-col">
+                    <label class="toggle-switch">
+                        <input type="checkbox" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </td>
+                <td class="center-col">
+                                        <div class="operate-group">
+                        <span class="operate-btn edit-btn" role="button" tabindex="0">编辑</span>
+                        <span class="operate-btn detail-btn" role="button" tabindex="0">详细信息</span>
+                        <span class="operate-btn delete-btn" role="button" tabindex="0">删除</span>
+                    </div>
+                                </td>
+            </tr>
+            <tr data-policy-id="7" data-policy-name="办公系统白名单">
+                <td><input type="checkbox" class="checkbox-item" aria-label="选择该策略" title="选择该策略"></td>
+                <td>7</td>
+                <td class="policy-info-cell">
+                    <div class="policy-name">办公系统白名单</div>
+                    <div class="policy-desc">允许访问公司内部办公系统</div>
+                </td>
+                <td class="center-col"><span class="tag tag-white">白名单</span></td>
+                <td>指定账号: walmart_Front</td>
+                <td class="center-col">在职员工</td>
+                <td class="center-col">
+                    <label class="toggle-switch">
+                        <input type="checkbox" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </td>
+                <td class="center-col">
+                                        <div class="operate-group">
+                        <span class="operate-btn edit-btn" role="button" tabindex="0">编辑</span>
+                        <span class="operate-btn detail-btn" role="button" tabindex="0">详细信息</span>
+                        <span class="operate-btn delete-btn" role="button" tabindex="0">删除</span>
+                    </div>
+                                </td>
+            </tr>
+            <tr data-policy-id="8" data-policy-name="娱乐网站黑名单">
+                <td><input type="checkbox" class="checkbox-item" aria-label="选择该策略" title="选择该策略"></td>
+                <td>8</td>
+                <td class="policy-info-cell">
+                    <div class="policy-name">娱乐网站黑名单</div>
+                    <div class="policy-desc">工作时间禁止访问娱乐类网站</div>
+                </td>
+                <td class="center-col"><span class="tag tag-black">黑名单</span></td>
+                <td>指定账号: Amazon_America</td>
+                <td class="center-col">全员</td>
+                <td class="center-col">
+                    <label class="toggle-switch">
+                        <input type="checkbox">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </td>
+                <td class="center-col">
+                                        <div class="operate-group">
+                        <span class="operate-btn edit-btn" role="button" tabindex="0">编辑</span>
+                        <span class="operate-btn detail-btn" role="button" tabindex="0">详细信息</span>
+                        <span class="operate-btn delete-btn" role="button" tabindex="0">删除</span>
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+        <div class="pagination">
+        <span class="page-info">20条/页</span>
+        <button class="btn" id="prevPage">上一页</button>
+        <button class="btn page-number active">1</button>
+        <button class="btn page-number">2</button>
+        <button class="btn" id="nextPage">下一页</button>
+    </div>
+
+    <script>
+        // ========== 搜索功能 ==========
+        const searchInput = document.querySelector('.search-input');
+        const searchBtn = document.querySelector('.search-btn');
+        let searchTimer = null;
+
+        // 搜索防抖
+        searchInput.addEventListener('input', function() {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => {
+                performSearch();
+            }, 300);
+        });
+
+        // 回车搜索
+        searchInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                performSearch();
+            }
+        });
+
+        // 点击搜索按钮
+        searchBtn.addEventListener('click', performSearch);
+
+        function performSearch() {
+            const searchText = searchInput.value.trim().toLowerCase();
+            const rows = document.querySelectorAll('.policy-table tbody tr');
+            
+            if (!searchText) {
+                rows.forEach(row => row.style.display = '');
+                return;
+            }
+
+            rows.forEach(row => {
+                const policyName = row.querySelector('.policy-name').textContent.toLowerCase();
+                const policyDesc = row.querySelector('.policy-desc').textContent.toLowerCase();
+                
+                if (policyName.includes(searchText) || policyDesc.includes(searchText)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+
+        // ========== 筛选功能 ==========
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                // 移除所有active状态
+                filterBtns.forEach(b => b.classList.remove('active'));
+                // 添加当前按钮的active状态
+                this.classList.add('active');
+                
+                const filterType = this.textContent.trim();
+                filterPolicies(filterType);
+            });
+        });
+
+        function filterPolicies(type) {
+            const rows = document.querySelectorAll('.policy-table tbody tr');
+            
+            rows.forEach(row => {
+                if (type === '全部') {
+                    row.style.display = '';
+                } else {
+                    const tag = row.querySelector('.tag');
+                    if (tag && tag.textContent === type) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                }
+            });
+        }
+
+        // ========== 复选框全选/取消全选 ==========
+        const checkboxAll = document.getElementById('checkboxAll');
+        const checkboxItems = document.querySelectorAll('.checkbox-item');
+        const batchOperation = document.getElementById('batchOperation');
+        const selectedCount = document.getElementById('selectedCount');
+
+        checkboxAll.addEventListener('change', function() {
+            const visibleCheckboxes = Array.from(checkboxItems).filter(item => {
+                const row = item.closest('tr');
+                return row.style.display !== 'none';
+            });
+            
+            visibleCheckboxes.forEach(item => {
+                item.checked = this.checked;
+            });
+            updateBatchOperation();
+        });
+
+        checkboxItems.forEach(item => {
+            item.addEventListener('change', function() {
+                updateBatchOperation();
+                updateCheckboxAll();
+            });
+        });
+
+        function updateCheckboxAll() {
+            const visibleCheckboxes = Array.from(checkboxItems).filter(item => {
+                const row = item.closest('tr');
+                return row.style.display !== 'none';
+            });
+            
+            const checkedCount = visibleCheckboxes.filter(item => item.checked).length;
+            checkboxAll.checked = visibleCheckboxes.length > 0 && checkedCount === visibleCheckboxes.length;
+            checkboxAll.indeterminate = checkedCount > 0 && checkedCount < visibleCheckboxes.length;
+        }
+
+        function updateBatchOperation() {
+            const selectedItems = Array.from(checkboxItems).filter(item => item.checked);
+            
+            if (selectedItems.length > 0) {
+                batchOperation.classList.add('show');
+                selectedCount.textContent = `已选择${selectedItems.length}项`;
+            } else {
+                batchOperation.classList.remove('show');
+            }
+        }
+
+        // ========== 批量操作 ==========
+        const batchEnableBtn = document.getElementById('batchEnableBtn');
+        const batchDisableBtn = document.getElementById('batchDisableBtn');
+        const batchDeleteBtn = document.getElementById('batchDeleteBtn');
+
+        batchEnableBtn.addEventListener('click', function() {
+            const selectedItems = getSelectedPolicies();
+            if (confirm(`确定要批量启用 ${selectedItems.length} 个策略吗？`)) {
+                console.log('批量启用:', selectedItems);
+                alert('批量启用成功！');
+            }
+        });
+
+        batchDisableBtn.addEventListener('click', function() {
+            const selectedItems = getSelectedPolicies();
+            if (confirm(`确定要批量禁用 ${selectedItems.length} 个策略吗？`)) {
+                console.log('批量禁用:', selectedItems);
+                alert('批量禁用成功！');
+            }
+        });
+
+        batchDeleteBtn.addEventListener('click', function() {
+            const selectedItems = getSelectedPolicies();
+            if (confirm(`确定要批量删除 ${selectedItems.length} 个策略吗？此操作不可恢复！`)) {
+                console.log('批量删除:', selectedItems);
+                selectedItems.forEach(item => {
+                    const row = document.querySelector(`tr[data-policy-id="${item.id}"]`);
+                    if (row) row.remove();
+                });
+                batchOperation.classList.remove('show');
+                alert('批量删除成功！');
+            }
+        });
+
+        function getSelectedPolicies() {
+            const selectedItems = [];
+            checkboxItems.forEach(item => {
+                if (item.checked) {
+                    const row = item.closest('tr');
+                    selectedItems.push({
+                        id: row.dataset.policyId,
+                        name: row.dataset.policyName
+                    });
+                }
+            });
+            return selectedItems;
+        }
+
+        // ========== 单个操作按钮 ==========
+        const editBtns = document.querySelectorAll('.edit-btn');
+        const detailBtns = document.querySelectorAll('.detail-btn');
+        const deleteBtns = document.querySelectorAll('.delete-btn');
+
+        editBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const row = this.closest('tr');
+                const policyName = row.dataset.policyName;
+                console.log('编辑策略:', policyName);
+                alert(`编辑策略: ${policyName}`);
+            });
+        });
+
+        detailBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const row = this.closest('tr');
+                const policyName = row.dataset.policyName;
+                console.log('查看详细信息:', policyName);
+                alert(`查看详细信息: ${policyName}`);
+            });
+        });
+
+        deleteBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const row = this.closest('tr');
+                const policyName = row.dataset.policyName;
+                if (confirm(`确定要删除策略“${policyName}”吗？此操作不可恢复！`)) {
+                    console.log('删除策略:', policyName);
+                    row.remove();
+                    alert(`策略“${policyName}”已删除！`);
+                }
+            });
+        });
+
+        // ========== 开关按钮状态切换 ==========
+        const toggleSwitches = document.querySelectorAll('.toggle-switch input');
+        toggleSwitches.forEach(toggle => {
+            toggle.addEventListener('change', function() {
+                const row = this.closest('tr');
+                const policyName = row.dataset.policyName;
+                const isEnabled = this.checked;
+                console.log(`策略"${policyName}"${isEnabled ? '已启用' : '已禁用'}`);
+            });
+        });
+
+        // ========== 新增策略按钮 ==========
+        const addPolicyBtn = document.getElementById('addPolicyBtn');
+        addPolicyBtn.addEventListener('click', function() {
+            console.log('打开新增策略弹窗');
+            alert('打开新增策略弹窗（待实现）');
+        });
+
+        // ========== 分页功能 ==========
+        const prevPageBtn = document.getElementById('prevPage');
+        const nextPageBtn = document.getElementById('nextPage');
+        const pageNumbers = document.querySelectorAll('.page-number');
+
+        pageNumbers.forEach(btn => {
+            btn.addEventListener('click', function() {
+                pageNumbers.forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                const pageNum = this.textContent;
+                console.log('跳转到第', pageNum, '页');
+            });
+        });
+
+        prevPageBtn.addEventListener('click', function() {
+            console.log('上一页');
+        });
+
+        nextPageBtn.addEventListener('click', function() {
+            console.log('下一页');
+        });
+
+        // ========== 键盘快捷键支持 ==========
+        document.addEventListener('keydown', function(e) {
+            // Ctrl/Cmd + F 聚焦搜索框
+            if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+                e.preventDefault();
+                searchInput.focus();
+            }
+        });
+
+        // ========== 操作按钮键盘支持 ==========
+        const operateBtns = document.querySelectorAll('.operate-btn');
+        operateBtns.forEach(btn => {
+            btn.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    this.click();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
